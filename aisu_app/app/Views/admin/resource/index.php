@@ -24,9 +24,15 @@ $filters = $filters ?? [];
   <form class="admin-filters" method="get" action="<?= url('admin/' . $slug) ?>">
     <input class="form-control form-control-sm" style="max-width:280px" type="search" name="q" value="<?= attr($query) ?>" placeholder="Search <?= e(strtolower($def['title'])) ?>…" aria-label="Search">
     <?php foreach ($def['filters'] ?? [] as $column => $options): ?>
-      <?php $selected = $filters[$column] ?? ''; ?>
+      <?php
+      if (is_callable($options)) {
+          $options = $options();
+      }
+      $selected = $filters[$column] ?? '';
+      ?>
       <select class="form-select form-select-sm" name="filter[<?= attr($column) ?>]" aria-label="<?= e(humanise($column)) ?>">
         <option value="">All <?= e(humanise($column)) ?></option>
+        <?php if (!is_array($options)) { $options = []; } ?>
         <?php $isList = array_is_list($options); ?>
         <?php foreach ($options as $key => $label): ?>
           <?php
