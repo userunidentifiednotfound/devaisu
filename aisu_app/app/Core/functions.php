@@ -35,12 +35,13 @@ if (!function_exists('base_url')) {
         }
         $configured = (string) config('app.url', '');
         $requestHost = (string) ($_SERVER['HTTP_HOST'] ?? '');
+        $requestHostNoPort = (string) (parse_url('http://' . $requestHost, PHP_URL_HOST) ?: $requestHost);
         if ($configured !== '') {
             $configuredHost = (string) (parse_url($configured, PHP_URL_HOST) ?: '');
             // Ignore a stale loopback URL (e.g. copied from local dev) when the
             // request is served from a real host, so assets/links resolve.
-            if ($configuredHost !== '' && $requestHost !== ''
-                && $configuredHost !== $requestHost
+            if ($configuredHost !== '' && $requestHostNoPort !== ''
+                && $configuredHost !== $requestHostNoPort
                 && in_array($configuredHost, ['localhost', '127.0.0.1', '::1'], true)) {
                 $configured = '';
             } else {
@@ -60,8 +61,9 @@ if (!function_exists('base_url')) {
         $scheme = $isHttps ? 'https' : 'http';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
-        $dir = rtrim(dirname($script), '/');
-        if ($dir === '.' || $dir === '/') {
+        $dir = str_replace('\\', '/', dirname($script));
+        $dir = rtrim($dir, '/');
+        if ($dir === '' || $dir === '.' || $dir === '/') {
             $dir = '';
         }
         return $base = $scheme . '://' . $host . $dir;
