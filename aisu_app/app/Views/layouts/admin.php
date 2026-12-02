@@ -50,6 +50,7 @@ $groups = [
         ['admin/complaints', 'Complaints', 'fa-shield-halved', 'complaints.view', null],
         ['admin/messages', 'Contact Messages', 'fa-envelope-open-text', 'messages.manage', null],
         ['admin/subscribers', 'Subscribers', 'fa-envelope-circle-check', 'subscribers.manage', null],
+        ['admin/newsletter/send', 'Send Update', 'fa-paper-plane', 'subscribers.manage', null],
     ],
     'Website' => [
         ['admin/news', 'News', 'fa-newspaper', 'content.manage', null],

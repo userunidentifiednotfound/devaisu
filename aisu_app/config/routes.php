@@ -134,6 +134,9 @@ $r->group('admin', static function (Router $r): void {
     $r->get('content', 'AdminContentController@index', ['perm:content.manage']);
     $r->post('content', 'AdminContentController@save', ['perm:content.manage', 'csrf']);
 
+    $r->get('newsletter/send', 'AdminNewsletterController@compose', ['perm:subscribers.manage']);
+    $r->post('newsletter/send', 'AdminNewsletterController@send', ['perm:subscribers.manage', 'csrf']);
+
     $r->get('export/{resource}', 'ResourceController@export', ['perm:exports.run']);
     $r->get('{resource}', 'ResourceController@index');
     $r->get('{resource}/create', 'ResourceController@create');

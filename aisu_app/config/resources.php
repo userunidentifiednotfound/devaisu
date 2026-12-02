@@ -786,6 +786,11 @@ return [
             ['key' => 'created_at', 'label' => 'Received', 'type' => 'datetime'],
         ],
         'fields' => [
+            ['name' => 'name', 'label' => 'From Name', 'required' => true],
+            ['name' => 'email', 'label' => 'E-mail', 'type' => 'email', 'required' => true],
+            ['name' => 'mobile', 'label' => 'Mobile', 'type' => 'tel'],
+            ['name' => 'subject', 'label' => 'Subject', 'required' => true],
+            ['name' => 'message', 'label' => 'Message', 'type' => 'textarea', 'rows' => 5, 'required' => true],
             ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => static fn () => ['new', 'read', 'replied', 'closed']],
         ],
     ],
