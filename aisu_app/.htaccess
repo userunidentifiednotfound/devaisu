@@ -1,0 +1,2 @@
+# Private application code — must never be reached over HTTP.
+Require all denied

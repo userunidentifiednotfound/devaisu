@@ -1,0 +1,31 @@
+# Local environment / secrets
+aisu_app/config/config.local.php
+.env
+.env.*
+
+# SQLite database (local dev)
+aisu_app/storage/database.sqlite
+aisu_app/storage/database.sqlite-*
+
+# Uploads (user-generated)
+public_html/uploads/
+aisu_app/storage/uploads/
+
+# Logs
+aisu_app/storage/logs/
+*.log
+
+# Dependencies
+vendor/
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Freebuff
+.freebuff/
+.claude/

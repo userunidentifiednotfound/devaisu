@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="AISU4India image placeholder">
+  <rect width="640" height="400" fill="#FFF1E6"/>
+  <g fill="none" stroke="#F47716" stroke-width="4" opacity=".45">
+    <rect x="220" y="130" width="200" height="140" rx="14"/>
+    <circle cx="270" cy="175" r="16"/>
+    <path d="M232 252l56-58 40 42 28-26 52 42"/>
+  </g>
+  <text x="320" y="320" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="18" fill="#A64B12">AISU4India</text>
+</svg>
