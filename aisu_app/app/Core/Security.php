@@ -68,8 +68,12 @@ final class Security
 
     public static function isHttps(): bool
     {
+        $forwarded = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
         return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+            || str_contains($forwarded, 'https')
+            || (($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '') === 'on')
+            || (($_SERVER['REQUEST_SCHEME'] ?? '') === 'https')
+            || (($_SERVER['SERVER_PORT'] ?? '') == 443);
     }
 
     public static function isLoopback(): bool

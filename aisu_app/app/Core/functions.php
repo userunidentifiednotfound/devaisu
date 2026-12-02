@@ -34,11 +34,30 @@ if (!function_exists('base_url')) {
             return $base;
         }
         $configured = (string) config('app.url', '');
+        $requestHost = (string) ($_SERVER['HTTP_HOST'] ?? '');
         if ($configured !== '') {
-            return $base = rtrim($configured, '/');
+            $configuredHost = (string) (parse_url($configured, PHP_URL_HOST) ?: '');
+            // Ignore a stale loopback URL (e.g. copied from local dev) when the
+            // request is served from a real host, so assets/links resolve.
+            if ($configuredHost !== '' && $requestHost !== ''
+                && $configuredHost !== $requestHost
+                && in_array($configuredHost, ['localhost', '127.0.0.1', '::1'], true)) {
+                $configured = '';
+            } else {
+                // Upgrade a stale http:// URL to https when the request is secure.
+                if (\Aisu\Core\Security::isHttps() && str_starts_with($configured, 'http://')) {
+                    $configured = 'https://' . substr($configured, 7);
+                }
+                return $base = rtrim($configured, '/');
+            }
         }
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') ? 'https' : 'http';
+        $forwarded = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || str_contains($forwarded, 'https')
+            || (($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '') === 'on')
+            || (($_SERVER['REQUEST_SCHEME'] ?? '') === 'https')
+            || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+        $scheme = $isHttps ? 'https' : 'http';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
         $dir = rtrim(dirname($script), '/');
