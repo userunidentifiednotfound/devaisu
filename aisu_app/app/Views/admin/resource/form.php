@@ -32,9 +32,18 @@
           <?php elseif ($type === 'select'): ?>
             <select class="form-select <?= $error ? 'is-invalid' : '' ?>" id="field-<?= attr($name) ?>" name="<?= attr($name) ?>" <?= !empty($field['required']) ? 'required' : '' ?>>
               <option value="">— Select —</option>
+              <?php $isList = array_is_list($options); ?>
               <?php foreach ($options as $optionValue => $optionLabel): ?>
-                <?php $val = is_int($optionValue) ? $optionLabel : $optionValue; ?>
-                <option value="<?= attr((string) $val) ?>" <?= (string) $value === (string) $val ? 'selected' : '' ?>><?= e(is_int($optionValue) ? humanise((string) $optionLabel) : (string) $optionLabel) ?></option>
+                <?php
+                if ($isList) {
+                    $val = $optionLabel;
+                    $labelText = humanise((string) $optionLabel);
+                } else {
+                    $val = $optionValue;
+                    $labelText = (string) $optionLabel;
+                }
+                ?>
+                <option value="<?= attr((string) $val) ?>" <?= (string) $value === (string) $val ? 'selected' : '' ?>><?= e($labelText) ?></option>
               <?php endforeach; ?>
             </select>
           <?php elseif ($type === 'checkbox'): ?>

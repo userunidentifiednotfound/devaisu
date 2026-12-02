@@ -27,9 +27,18 @@ $filters = $filters ?? [];
       <?php $selected = $filters[$column] ?? ''; ?>
       <select class="form-select form-select-sm" name="filter[<?= attr($column) ?>]" aria-label="<?= e(humanise($column)) ?>">
         <option value="">All <?= e(humanise($column)) ?></option>
+        <?php $isList = array_is_list($options); ?>
         <?php foreach ($options as $key => $label): ?>
-          <?php $value = is_int($key) ? $label : $key; ?>
-          <option value="<?= attr((string) $value) ?>" <?= (string) $selected === (string) $value ? 'selected' : '' ?>><?= e(is_int($key) ? humanise((string) $label) : $label) ?></option>
+          <?php
+          if ($isList) {
+              $value = $label;
+              $labelText = humanise((string) $label);
+          } else {
+              $value = $key;
+              $labelText = (string) $label;
+          }
+          ?>
+          <option value="<?= attr((string) $value) ?>" <?= (string) $selected === (string) $value ? 'selected' : '' ?>><?= e($labelText) ?></option>
         <?php endforeach; ?>
       </select>
     <?php endforeach; ?>
