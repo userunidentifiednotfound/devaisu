@@ -121,6 +121,19 @@ $r->group('admin', static function (Router $r): void {
     $r->post('complaints/{id}/allocate', 'AdminComplaintController@allocateState', ['perm:complaints.respond', 'csrf']);
     $r->post('complaints/{id}/assign-district', 'AdminComplaintController@assignDistrict', ['perm:complaints.respond', 'csrf']);
 
+    $r->get('competitions/{id}/manage', 'AdminCompetitionController@manage', ['perm:competitions.manage']);
+    $r->get('competitions/{id}/questions', 'AdminCompetitionController@questions', ['perm:competitions.manage']);
+    $r->post('competitions/{id}/questions', 'AdminCompetitionController@storeQuestion', ['perm:competitions.manage', 'csrf']);
+    $r->post('competitions/{id}/questions/{question}/delete', 'AdminCompetitionController@destroyQuestion', ['perm:competitions.manage', 'csrf']);
+    $r->get('competitions/{id}/teams/create', 'AdminCompetitionController@createTeamForm', ['perm:competitions.manage']);
+    $r->post('competitions/{id}/teams', 'AdminCompetitionController@createTeam', ['perm:competitions.manage', 'csrf']);
+    $r->get('competitions/{id}/results', 'AdminCompetitionController@resultsForm', ['perm:competitions.manage']);
+    $r->post('competitions/{id}/results', 'AdminCompetitionController@saveResults', ['perm:competitions.manage', 'csrf']);
+    $r->post('competitions/{id}/declare-winners', 'AdminCompetitionController@declareWinners', ['perm:competitions.manage', 'csrf']);
+    $r->post('competitions/{id}/publish', 'AdminCompetitionController@publishLeaderboard', ['perm:competitions.manage', 'csrf']);
+    $r->post('competitions/{id}/certificates/participation', 'AdminCompetitionController@issueParticipationCertificates', ['perm:competitions.manage', 'csrf']);
+    $r->post('competitions/{id}/certificates/winners', 'AdminCompetitionController@issueWinnerCertificates', ['perm:competitions.manage', 'csrf']);
+
     $r->get('certificates/issue', 'AdminCertificateController@issueForm', ['perm:certificates.issue']);
     $r->post('certificates/issue', 'AdminCertificateController@issue', ['perm:certificates.issue', 'csrf']);
     $r->post('certificates/{id}/revoke', 'AdminCertificateController@revoke', ['perm:certificates.revoke', 'csrf']);
