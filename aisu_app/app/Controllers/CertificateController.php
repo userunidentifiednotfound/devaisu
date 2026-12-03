@@ -93,7 +93,7 @@ final class CertificateController extends Controller
                      background:#FFFDFC; border: 8px solid #202D4C; overflow: hidden;
                      page-break-after: avoid; page-break-inside: avoid; }
             .inner { border: 2px solid #F47716; height: 100%; padding: 7mm 10mm; box-sizing: border-box; position: relative; }
-            .logo { display:block; height: 18mm; max-width: 60mm; margin: 0 auto 1.5mm; }
+            .logo { display:block; height: 28mm; max-width: 85mm; margin: 0 auto 2mm; }
             .org { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; letter-spacing: 3px; text-transform: uppercase; color:#A64B12; }
             .org-name { font-size: 19pt; font-weight: bold; letter-spacing: 1px; margin: 1.5mm 0 0; color:#202D4C; }
             .rule { height: 3px; background:#F47716; width: 50mm; margin: 3mm auto; }
