@@ -108,6 +108,9 @@ $filters = $filters ?? [];
             </td>
           <?php endforeach; ?>
           <td class="text-end text-nowrap">
+            <?php if ($slug === 'users'): ?>
+              <a class="btn btn-sm btn-outline-navy" href="<?= url('admin/users/' . $row['id'] . '/roles') ?>">Roles</a>
+            <?php endif; ?>
             <?php if ($slug === 'petitions'): ?>
               <a class="btn btn-sm btn-outline-navy" href="<?= url('admin/petitions/' . $row['id']) ?>">Open</a>
             <?php endif; ?>

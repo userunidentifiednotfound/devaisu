@@ -142,6 +142,10 @@ $r->group('admin', static function (Router $r): void {
     $r->get('content', 'AdminContentController@index', ['perm:content.manage']);
     $r->post('content', 'AdminContentController@save', ['perm:content.manage', 'csrf']);
 
+    $r->get('users/{id}/roles', 'AdminUserRoleController@edit', ['perm:users.manage']);
+    $r->post('users/{id}/roles', 'AdminUserRoleController@update', ['perm:users.manage', 'csrf']);
+    $r->post('users/{id}/roles/{assignment}/delete', 'AdminUserRoleController@destroy', ['perm:users.manage', 'csrf']);
+
     $r->get('petitions/{id}/proof/{photo}', 'AdminPetitionController@photo', ['perm:petitions.manage']);
     $r->get('petitions/{id}', 'AdminPetitionController@show', ['perm:petitions.manage']);
 
