@@ -186,16 +186,18 @@ final class AdminCompetitionController extends Controller
     {
         $competition = $this->competition($id);
         $registrations = Database::fetchAll(
-            "SELECT id FROM competition_registrations WHERE competition_id = ? AND status <> 'cancelled'",
+            "SELECT id, participant_name FROM competition_registrations WHERE competition_id = ? AND status <> 'cancelled'",
             [(int) $competition['id']]
         );
         $positions = is_array($_POST['position'] ?? null) ? $_POST['position'] : [];
         $scores = is_array($_POST['score'] ?? null) ? $_POST['score'] : [];
         $times = is_array($_POST['time'] ?? null) ? $_POST['time'] : [];
         $awards = is_array($_POST['award'] ?? null) ? $_POST['award'] : [];
-        $saved = 0;
+        $pending = [];
+        $errors = [];
         foreach ($registrations as $registration) {
             $regId = (int) $registration['id'];
+            $name = (string) ($registration['participant_name'] ?? ('Registration #' . $regId));
             $position = trim((string) ($positions[$regId] ?? ''));
             $score = trim((string) ($scores[$regId] ?? ''));
             $time = trim((string) ($times[$regId] ?? ''));
@@ -203,12 +205,40 @@ final class AdminCompetitionController extends Controller
             if ($position === '' && $score === '' && $time === '' && $award === '') {
                 continue;
             }
-            $payload = [
-                'position'           => $position === '' ? 0 : max(0, (int) $position),
-                'score'              => $score === '' ? null : (float) $score,
-                'time_taken_seconds' => $time === '' ? null : max(0, (int) $time),
-                'award'              => $award === '' ? null : mb_substr($award, 0, 120),
+            $messages = [];
+            if ($position !== '' && filter_var($position, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false) {
+                $messages[] = 'position must be a whole number (0 or more).';
+            }
+            if ($score !== '' && (!is_numeric($score) || (float) $score < 0)) {
+                $messages[] = 'score must be zero or a positive number.';
+            }
+            if ($time !== '' && filter_var($time, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false) {
+                $messages[] = 'time must be a whole number of seconds (0 or more).';
+            }
+            if ($award !== '' && mb_strlen($award) > 120) {
+                $messages[] = 'award must be 120 characters or fewer.';
+            }
+            if ($messages) {
+                $errors['row_' . $regId] = $name . ': ' . implode(' ', $messages);
+                continue;
+            }
+            $pending[] = [
+                'registration_id' => $regId,
+                'payload' => [
+                    'position'           => $position === '' ? 0 : (int) $position,
+                    'score'              => $score === '' ? null : (float) $score,
+                    'time_taken_seconds' => $time === '' ? null : (int) $time,
+                    'award'              => $award === '' ? null : $award,
+                ],
             ];
+        }
+        if ($errors) {
+            return $this->failed($errors, 'admin/competitions/' . $competition['id'] . '/results');
+        }
+        $saved = 0;
+        foreach ($pending as $row) {
+            $regId = (int) $row['registration_id'];
+            $payload = $row['payload'];
             $existing = Database::fetch(
                 'SELECT id FROM competition_results WHERE competition_id = ? AND registration_id = ? LIMIT 1',
                 [(int) $competition['id'], $regId]
@@ -237,8 +267,13 @@ final class AdminCompetitionController extends Controller
             'SELECT * FROM competition_results WHERE competition_id = ?',
             [(int) $competition['id']]
         );
+        // Rows with no score and no time are drafts only; they are ignored
+        // when ranking so blank result rows never receive a winner position.
+        $results = array_values(array_filter($results, static function (array $result): bool {
+            return $result['score'] !== null || $result['time_taken_seconds'] !== null;
+        }));
         if (!$results) {
-            flash('error', 'Submit results before declaring winners.');
+            flash('error', 'No result rows have a score or time yet. Enter scores/times before declaring winners.');
             return redirect('admin/competitions/' . $competition['id'] . '/manage');
         }
         usort($results, static function (array $a, array $b): int {
@@ -297,14 +332,17 @@ final class AdminCompetitionController extends Controller
              ORDER BY r.id ASC",
             [(int) $competition['id']]
         );
+        $sendEmail = !empty($_POST['send_email']);
         $issued = 0;
+        $emailed = 0;
         foreach ($registrations as $registration) {
-            $this->issueCertificate($competition, $registration, 'Participation', (string) $competition['title']);
+            $certificate = $this->issueCertificate($competition, $registration, 'Participation', (string) $competition['title'], $sendEmail);
             $issued++;
+            $emailed += $certificate['emailed'] ? 1 : 0;
         }
-        Audit::log(Auth::id(), 'competition_participation_certificates', 'competition', (int) $competition['id'], $issued . ' issued');
+        Audit::log(Auth::id(), 'competition_participation_certificates', 'competition', (int) $competition['id'], $issued . ' issued, ' . $emailed . ' emailed');
         flash($issued > 0 ? 'success' : 'error', $issued > 0
-            ? $issued . ' participation certificate(s) issued.'
+            ? $issued . ' participation certificate(s) issued.' . ($sendEmail ? ' ' . $emailed . ' e-mail(s) sent.' : '')
             : 'No new participation certificates were needed.');
         return redirect('admin/competitions/' . $competition['id'] . '/manage');
     }
@@ -324,7 +362,9 @@ final class AdminCompetitionController extends Controller
             flash('error', 'Declare winners and runners before issuing their certificates.');
             return redirect('admin/competitions/' . $competition['id'] . '/manage');
         }
+        $sendEmail = !empty($_POST['send_email']);
         $issued = 0;
+        $emailed = 0;
         foreach ($results as $result) {
             $type = (int) $result['position'] === 1 ? 'Winner' : 'Merit';
             $existing = Database::value(
@@ -335,23 +375,27 @@ final class AdminCompetitionController extends Controller
                 continue;
             }
             $label = $result['award'] ?: ((int) $result['position'] === 1 ? 'Winner' : 'Runner-up');
-            $certNo = $this->issueCertificate($competition, [
+            $certificate = $this->issueCertificate($competition, [
                 'id'               => (int) $result['registration_id'],
                 'participant_name' => (string) $result['participant_name'],
                 'email'            => (string) $result['email'],
                 'user_id'          => null,
-            ], $type, $competition['title'] . ' — ' . $label);
-            Database::update('competition_results', ['certificate_no' => $certNo], 'id = ?', [(int) $result['id']]);
+            ], $type, $competition['title'] . ' — ' . $label, $sendEmail);
+            Database::update('competition_results', ['certificate_no' => $certificate['no']], 'id = ?', [(int) $result['id']]);
             $issued++;
+            $emailed += $certificate['emailed'] ? 1 : 0;
         }
-        Audit::log(Auth::id(), 'competition_winner_certificates', 'competition', (int) $competition['id'], $issued . ' issued');
+        Audit::log(Auth::id(), 'competition_winner_certificates', 'competition', (int) $competition['id'], $issued . ' issued, ' . $emailed . ' emailed');
         flash($issued > 0 ? 'success' : 'error', $issued > 0
-            ? $issued . ' winner/runner certificate(s) issued.'
+            ? $issued . ' winner/runner certificate(s) issued.' . ($sendEmail ? ' ' . $emailed . ' e-mail(s) sent.' : '')
             : 'Winner/runner certificates already exist.');
         return redirect('admin/competitions/' . $competition['id'] . '/manage');
     }
 
-    private function issueCertificate(array $competition, array $registration, string $type, string $programName): string
+    /**
+     * @return array{no: string, emailed: bool}
+     */
+    private function issueCertificate(array $competition, array $registration, string $type, string $programName, bool $sendEmail = false): array
     {
         $certificateNo = IdGenerator::certificate((string) $competition['program_code']);
         $verification = strtoupper(substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(9))), 0, 10));
@@ -379,7 +423,17 @@ final class AdminCompetitionController extends Controller
             'notes'          => 'Competition batch: ' . $programName,
             'created_at'     => now(),
         ]);
-        return $certificateNo;
+        $emailed = false;
+        if ($sendEmail && !empty($registration['email'])) {
+            $emailed = Mailer::sendTemplate('certificate_issued', (string) $registration['email'], [
+                'Name'          => (string) $registration['participant_name'],
+                'Programme'     => mb_substr($programName, 0, 190),
+                'CertificateNo' => $certificateNo,
+                'Link'          => url('certificates/' . $certificateNo . '/download'),
+                'Verify'        => url('verify'),
+            ], 'Your certificate — ' . $certificateNo, '<p>Dear {{Name}},</p><p>Your certificate for <strong>{{Programme}}</strong> has been issued. Certificate number: <strong>{{CertificateNo}}</strong>.</p><p><a href="{{Link}}">Download the certificate</a> — verify any time at {{Verify}}.</p>');
+        }
+        return ['no' => $certificateNo, 'emailed' => $emailed];
     }
 
     private function competition(string $id): array

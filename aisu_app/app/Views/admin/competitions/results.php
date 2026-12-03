@@ -17,6 +17,16 @@ $oldAwards = is_array($oldAwards) ? $oldAwards : [];
   <a class="btn btn-sm btn-outline-navy" href="<?= url('admin/competitions/' . $competition['id'] . '/manage') ?>"><i class="fa-solid fa-arrow-left-long me-1"></i>Manage</a>
 </div>
 
+<?php $rowErrors = array_filter($errors ?? [], static fn ($key): bool => str_starts_with((string) $key, 'row_'), ARRAY_FILTER_USE_KEY); ?>
+<?php if ($rowErrors): ?>
+  <div class="alert alert-danger">
+    <strong>Nothing was saved.</strong> Fix the highlighted rows and try again.
+    <ul class="mb-0 mt-2">
+      <?php foreach ($rowErrors as $message): ?><li><?= e((string) $message) ?></li><?php endforeach; ?>
+    </ul>
+  </div>
+<?php endif; ?>
+
 <?php if (!$rows): ?>
   <div class="empty-state"><i class="fa-solid fa-users-slash"></i>No registrations for this competition yet.</div>
 <?php else: ?>
@@ -29,7 +39,7 @@ $oldAwards = is_array($oldAwards) ? $oldAwards : [];
         </thead>
         <tbody>
           <?php foreach ($rows as $row): $id = (int) $row['id']; ?>
-            <tr>
+            <tr class="<?= isset($rowErrors['row_' . $id]) ? 'table-danger' : '' ?>">
               <td class="mono"><?= e((string) $row['registration_no']) ?></td>
               <td>
                 <?= e((string) $row['participant_name']) ?>

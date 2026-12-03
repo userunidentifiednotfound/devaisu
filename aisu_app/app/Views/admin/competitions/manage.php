@@ -65,17 +65,25 @@
       <form method="post" action="<?= url('admin/competitions/' . $competition['id'] . '/certificates/participation') ?>" data-confirm="Issue a participation certificate to every registered participant who does not have one?">
         <?= csrf_field() ?>
         <button class="btn btn-warning w-100" type="submit"><i class="fa-solid fa-certificate me-1"></i>Issue Part. Certs</button>
+        <div class="form-check mt-2 text-start">
+          <input class="form-check-input" type="checkbox" value="1" id="email-participation" name="send_email">
+          <label class="form-check-label small" for="email-participation">E-mail recipients</label>
+        </div>
       </form>
     </div>
     <div class="col-md-6 col-xl-4">
       <form method="post" action="<?= url('admin/competitions/' . $competition['id'] . '/certificates/winners') ?>" data-confirm="Issue certificates to the declared winners and runners?">
         <?= csrf_field() ?>
         <button class="btn btn-warning w-100" type="submit"><i class="fa-solid fa-medal me-1"></i>Issue Winner/Runner Certs</button>
+        <div class="form-check mt-2 text-start">
+          <input class="form-check-input" type="checkbox" value="1" id="email-winners" name="send_email">
+          <label class="form-check-label small" for="email-winners">E-mail recipients</label>
+        </div>
       </form>
     </div>
   </div>
 
   <div class="note mt-4">
-    <strong>Order of operations:</strong> Submit Results saves scores/rankings as a draft. Declare Winners ranks by score (then time) and labels the top three. Publish Leaderboard makes results public. Certificate buttons skip participants who already have that certificate.
+    <strong>Order of operations:</strong> Submit Results validates scores/times and saves them as a draft. Declare Winners ranks rows that have a score or time (ignoring blank drafts) and labels the top three. Publish Leaderboard makes results public. Certificate buttons skip participants who already have that certificate; tick <em>E-mail recipients</em> to notify them when the certificates are issued.
   </div>
 </div>
