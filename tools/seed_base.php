@@ -63,6 +63,7 @@ $permissions = [
 
     ['View complaints', 'complaints.view', 'complaints'],
     ['Respond to complaints', 'complaints.respond', 'complaints'],
+    ['Manage petitions', 'petitions.manage', 'petitions'],
 
     ['View internships', 'internships.view', 'internships'],
     ['Manage internships', 'internships.manage', 'internships'],

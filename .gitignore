@@ -11,8 +11,9 @@ aisu_app/storage/database.sqlite-*
 public_html/uploads/
 aisu_app/storage/uploads/
 
-# Logs
+# Logs and generated cache
 aisu_app/storage/logs/
+aisu_app/storage/cache/
 *.log
 
 # Dependencies

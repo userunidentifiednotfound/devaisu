@@ -45,7 +45,8 @@
               <h4 class="h6 mt-4">Action history</h4>
               <ul class="timeline">
                 <?php foreach ($history as $item): ?>
-                  <li><strong><?= e(humanise($item['new_status'] ?? $item['action_type'])) ?></strong><span><?= e(fmt_datetime($item['created_at'])) ?><?= $item['note'] ? ' — ' . e($item['note']) : '' ?></span></li>
+                  <?php $label = in_array($item['action_type'], ['allocated_to_state', 'assigned_to_district'], true) ? $item['action_type'] : ($item['new_status'] ?? $item['action_type']); ?>
+                  <li><strong><?= e(humanise($label)) ?></strong><span><?= e(fmt_datetime($item['created_at'])) ?><?= $item['note'] ? ' — ' . e($item['note']) : '' ?></span></li>
                 <?php endforeach; ?>
               </ul>
             <?php endif; ?>

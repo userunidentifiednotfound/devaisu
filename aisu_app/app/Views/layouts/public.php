@@ -79,6 +79,7 @@ $current = preg_replace('#^index\.php/?#', '', $current) ?? '';
               <li><a class="dropdown-item" href="<?= url('quiz') ?>">Quiz portal</a></li>
               <li><a class="dropdown-item" href="<?= url('internships') ?>">Internships</a></li>
               <li><a class="dropdown-item" href="<?= url('complaints') ?>">File a complaint</a></li>
+              <li><a class="dropdown-item" href="<?= url('petitions') ?>">Petitions</a></li>
               <li><a class="dropdown-item" href="<?= url('events') ?>">Events</a></li>
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item" href="<?= url('admin') ?>">Admin portal</a></li>

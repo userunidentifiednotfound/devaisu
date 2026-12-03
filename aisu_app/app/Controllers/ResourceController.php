@@ -58,6 +58,11 @@ final class ResourceController extends Controller
             $this->view('errors/403', ['title' => 'Read-only module']);
             exit;
         }
+        if (!empty($def['no_create']) && $action === 'create') {
+            http_response_code(403);
+            $this->view('errors/403', ['title' => 'Records are created from the public form']);
+            exit;
+        }
         // Columns are declared as a list; key them by their `key` so lists,
         // sorting and exports can read row values by column name.
         $def['columns'] = array_column($def['columns'] ?? [], null, 'key');

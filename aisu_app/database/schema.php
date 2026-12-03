@@ -573,6 +573,9 @@ return [
                 'complainant_mobile' => 'VARCHAR(20) NULL',
                 'state_id' => 'BIGINT NULL',
                 'district_id' => 'BIGINT NULL',
+                'state_assignee_id' => 'BIGINT NULL',
+                'allocated_at' => 'DATETIME NULL',
+                'district_assigned_at' => 'DATETIME NULL',
                 'institution_name' => 'VARCHAR(190) NULL',
                 'attachment_path' => 'VARCHAR(255) NULL',
                 'status' => "VARCHAR(30) NOT NULL DEFAULT 'open'",
@@ -582,7 +585,7 @@ return [
                 'resolved_at' => 'DATETIME NULL',
                 'ip_address' => 'VARCHAR(45) NULL',
             ] + $timestamps,
-            'indexes' => [['status'], ['category'], ['assigned_to'], ['created_at']],
+            'indexes' => [['status'], ['category'], ['assigned_to'], ['created_at'], ['state_id'], ['state_assignee_id']],
         ],
 
         'complaint_actions' => [
@@ -598,6 +601,48 @@ return [
                 'created_at' => 'DATETIME NOT NULL',
             ],
             'indexes' => [['complaint_id']],
+        ],
+
+        'petitions' => [
+            'columns' => [
+                'id' => 'id',
+                'reference_no' => 'VARCHAR(30) NOT NULL UNIQUE',
+                'title' => 'VARCHAR(190) NOT NULL',
+                'description' => 'TEXT NOT NULL',
+                'category' => "VARCHAR(80) NOT NULL DEFAULT 'student_rights'",
+                'state_id' => 'BIGINT NULL',
+                'institution_name' => 'VARCHAR(190) NULL',
+                'petitioner_name' => 'VARCHAR(150) NULL',
+                'petitioner_email' => 'VARCHAR(190) NULL',
+                'petitioner_mobile' => 'VARCHAR(20) NULL',
+                'is_anonymous' => 'TINYINT(1) NOT NULL DEFAULT 0',
+                'demands' => 'TEXT NULL',
+                'status' => "VARCHAR(30) NOT NULL DEFAULT 'open'",
+                'support_count' => 'INT NOT NULL DEFAULT 0',
+                'ip_address' => 'VARCHAR(45) NULL',
+            ] + $timestamps,
+            'indexes' => [['status'], ['state_id'], ['created_at']],
+        ],
+
+        'petition_photos' => [
+            'columns' => [
+                'id' => 'id',
+                'petition_id' => 'BIGINT NOT NULL',
+                'path' => 'VARCHAR(255) NOT NULL',
+                'created_at' => 'DATETIME NOT NULL',
+            ],
+            'indexes' => [['petition_id']],
+        ],
+
+        'petition_supports' => [
+            'columns' => [
+                'id' => 'id',
+                'petition_id' => 'BIGINT NOT NULL',
+                'name' => 'VARCHAR(150) NOT NULL',
+                'email' => 'VARCHAR(190) NOT NULL',
+                'created_at' => 'DATETIME NOT NULL',
+            ],
+            'indexes' => [['petition_id'], ['email']],
         ],
 
         'internships' => [

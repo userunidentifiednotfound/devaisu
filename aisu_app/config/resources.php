@@ -810,6 +810,28 @@ return [
         ],
     ],
 
+    'petitions' => [
+        'table' => 'petitions',
+        'title' => 'Petitions',
+        'singular' => 'Petition',
+        'permission' => 'petitions.manage',
+        'no_create' => true,
+        'order' => 'id DESC',
+        'search' => ['reference_no', 'title', 'petitioner_email', 'institution_name'],
+        'filters' => ['status' => ['open', 'under_review', 'accepted', 'rejected', 'closed']],
+        'columns' => [
+            ['key' => 'reference_no', 'label' => 'Reference'],
+            ['key' => 'title', 'label' => 'Petition'],
+            ['key' => 'category', 'label' => 'Category', 'type' => 'humanise'],
+            ['key' => 'support_count', 'label' => 'Supporters'],
+            ['key' => 'status', 'label' => 'Status', 'type' => 'badge'],
+            ['key' => 'created_at', 'label' => 'Filed', 'type' => 'datetime'],
+        ],
+        'fields' => [
+            ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => static fn () => ['open', 'under_review', 'accepted', 'rejected', 'closed']],
+        ],
+    ],
+
     'renewals' => [
         'table' => 'membership_renewals',
         'title' => 'Membership Renewals',

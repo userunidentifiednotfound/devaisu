@@ -39,6 +39,72 @@
   </div>
 
   <div class="col-xl-5">
+    <?php if ($isSuper): ?>
+      <div class="panel mb-4">
+        <div class="panel-head"><h2>Route to state office</h2></div>
+        <?php if (empty($complaint['state_id'])): ?>
+          <p class="small text-muted-2 mb-0">This complaint has no state selected. Edit it first to add a state.</p>
+        <?php elseif (!$stateOfficers): ?>
+          <p class="small text-muted-2 mb-0">No active state-level officers are assigned to <?= e((string) $complaint['state_name']) ?>. Add one under Users and Roles, then allocate.</p>
+        <?php else: ?>
+          <p class="small text-muted-2">National office allocates the case to a state-level officer, who then assigns a district team.</p>
+          <form method="post" action="<?= url('admin/complaints/' . $complaint['id'] . '/allocate') ?>" data-once>
+            <?= csrf_field() ?>
+            <label class="form-label" for="state_assignee_id">State-level officer</label>
+            <select class="form-select" id="state_assignee_id" name="state_assignee_id" required>
+              <option value="">Select officer</option>
+              <?php foreach ($stateOfficers as $officer): ?>
+                <option value="<?= (int) $officer['id'] ?>" <?= (int) ($complaint['state_assignee_id'] ?? 0) === (int) $officer['id'] ? 'selected' : '' ?>><?= e($officer['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <button class="btn btn-brand w-100 mt-3" type="submit">Allocate to state</button>
+          </form>
+          <?php if ($stateAssignee): ?><p class="small text-muted-2 mt-2 mb-0">Currently with <strong><?= e($stateAssignee['name']) ?></strong> (state office)<?= $complaint['allocated_at'] ? ' since ' . e(fmt_datetime($complaint['allocated_at'])) : '' ?>.</p><?php endif; ?>
+        <?php endif; ?>
+      </div>
+    <?php elseif ($stateAssignee): ?>
+      <div class="panel mb-4">
+        <div class="panel-head"><h2>State routing</h2></div>
+        <p class="small text-muted-2 mb-0">Allocated to <strong><?= e($stateAssignee['name']) ?></strong><?= $complaint['allocated_at'] ? ' on ' . e(fmt_datetime($complaint['allocated_at'])) : '' ?>.</p>
+      </div>
+    <?php endif; ?>
+
+    <?php if ($canAssignDistrict): ?>
+      <div class="panel mb-4">
+        <div class="panel-head"><h2>Assign district team</h2></div>
+        <?php if (empty($complaint['state_id'])): ?>
+          <p class="small text-muted-2 mb-0">Select a state on the complaint before assigning a district.</p>
+        <?php elseif (!$districts): ?>
+          <p class="small text-muted-2 mb-0">No districts are configured for <?= e((string) $complaint['state_name']) ?>.</p>
+        <?php else: ?>
+          <form method="post" action="<?= url('admin/complaints/' . $complaint['id'] . '/assign-district') ?>" data-once>
+            <?= csrf_field() ?>
+            <div class="mb-3">
+              <label class="form-label" for="district_id">District</label>
+              <select class="form-select" id="district_id" name="district_id" required>
+                <option value="">Select district</option>
+                <?php foreach ($districts as $district): ?>
+                  <option value="<?= (int) $district['id'] ?>" <?= (int) ($complaint['district_id'] ?? 0) === (int) $district['id'] ? 'selected' : '' ?>><?= e($district['name']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="assigned_to">District member</label>
+              <select class="form-select" id="assigned_to" name="assigned_to" required>
+                <option value="">Select district member</option>
+                <?php foreach ($districtOfficers as $officer): ?>
+                  <option value="<?= (int) $officer['id'] ?>" data-district="<?= (int) $officer['district_id'] ?>" <?= (int) ($complaint['assigned_to'] ?? 0) === (int) $officer['id'] ? 'selected' : '' ?>><?= e($officer['name']) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <?php if (!$districtOfficers): ?><div class="form-text">No district-level members found. Assign a district role to a user first.</div><?php endif; ?>
+            </div>
+            <button class="btn btn-brand w-100" type="submit">Assign to district</button>
+          </form>
+          <?php if ($assignedName): ?><p class="small text-muted-2 mt-2 mb-0">Currently assigned to <strong><?= e((string) $assignedName) ?></strong><?= $complaint['district_assigned_at'] ? ' since ' . e(fmt_datetime($complaint['district_assigned_at'])) : '' ?>.</p><?php endif; ?>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
+
     <div class="panel">
       <div class="panel-head"><h2>Update complaint</h2></div>
       <form method="post" action="<?= url('admin/complaints/' . $complaint['id']) ?>" data-once>
@@ -90,3 +156,22 @@
     </div>
   </div>
 </div>
+<script>
+(function () {
+  const district = document.getElementById('district_id');
+  const officer = document.getElementById('assigned_to');
+  if (!district || !officer) return;
+  const filter = () => {
+    const value = district.value;
+    Array.from(officer.options).forEach((option) => {
+      if (!option.value) return;
+      const match = !value || option.dataset.district === value;
+      option.hidden = !match;
+      option.disabled = !match;
+    });
+    if (officer.selectedOptions[0] && officer.selectedOptions[0].disabled) officer.value = '';
+  };
+  district.addEventListener('change', filter);
+  filter();
+})();
+</script>

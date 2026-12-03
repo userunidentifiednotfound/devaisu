@@ -14,7 +14,7 @@ $filters = $filters ?? [];
     <?php if (can('exports.run')): ?>
       <a class="btn btn-sm btn-outline-navy" href="<?= url('admin/export/' . $slug) ?>?<?= http_build_query($_GET) ?>"><i class="fa-solid fa-file-csv me-1"></i>Export</a>
     <?php endif; ?>
-    <?php if ($canCreate && empty($def['read_only'])): ?>
+    <?php if ($canCreate && empty($def['read_only']) && empty($def['no_create'])): ?>
       <a class="btn btn-sm btn-brand" href="<?= url('admin/' . $slug . '/create') ?>"><i class="fa-solid fa-plus me-1"></i>Add <?= e($def['singular']) ?></a>
     <?php endif; ?>
   </div>
@@ -108,6 +108,9 @@ $filters = $filters ?? [];
             </td>
           <?php endforeach; ?>
           <td class="text-end text-nowrap">
+            <?php if ($slug === 'petitions'): ?>
+              <a class="btn btn-sm btn-outline-navy" href="<?= url('admin/petitions/' . $row['id']) ?>">Open</a>
+            <?php endif; ?>
             <?php if ($canEdit && empty($def['read_only'])): ?>
               <a class="btn btn-sm btn-outline-navy" href="<?= url('admin/' . $slug . '/' . $row['id'] . '/edit') ?>">Edit</a>
             <?php endif; ?>

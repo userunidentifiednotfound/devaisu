@@ -47,6 +47,12 @@ $r->post('complaints', 'ComplaintController@store', ['csrf']);
 $r->get('complaints/track', 'ComplaintController@trackForm');
 $r->post('complaints/track', 'ComplaintController@track', ['csrf']);
 
+$r->get('petitions', 'PetitionController@index');
+$r->get('petitions/create', 'PetitionController@create');
+$r->post('petitions', 'PetitionController@store', ['csrf']);
+$r->get('petitions/{id}', 'PetitionController@show');
+$r->post('petitions/{id}/support', 'PetitionController@support', ['csrf']);
+
 $r->get('internships', 'InternshipController@index');
 $r->get('internships/{slug}', 'InternshipController@show');
 $r->post('internships/{slug}/apply', 'InternshipController@apply', ['csrf']);
@@ -112,6 +118,8 @@ $r->group('admin', static function (Router $r): void {
     $r->get('complaints', 'AdminComplaintController@index', ['perm:complaints.view']);
     $r->get('complaints/{id}', 'AdminComplaintController@show', ['perm:complaints.view']);
     $r->post('complaints/{id}', 'AdminComplaintController@update', ['perm:complaints.respond', 'csrf']);
+    $r->post('complaints/{id}/allocate', 'AdminComplaintController@allocateState', ['perm:complaints.respond', 'csrf']);
+    $r->post('complaints/{id}/assign-district', 'AdminComplaintController@assignDistrict', ['perm:complaints.respond', 'csrf']);
 
     $r->get('certificates/issue', 'AdminCertificateController@issueForm', ['perm:certificates.issue']);
     $r->post('certificates/issue', 'AdminCertificateController@issue', ['perm:certificates.issue', 'csrf']);
@@ -133,6 +141,9 @@ $r->group('admin', static function (Router $r): void {
 
     $r->get('content', 'AdminContentController@index', ['perm:content.manage']);
     $r->post('content', 'AdminContentController@save', ['perm:content.manage', 'csrf']);
+
+    $r->get('petitions/{id}/proof/{photo}', 'AdminPetitionController@photo', ['perm:petitions.manage']);
+    $r->get('petitions/{id}', 'AdminPetitionController@show', ['perm:petitions.manage']);
 
     $r->get('newsletter/send', 'AdminNewsletterController@compose', ['perm:subscribers.manage']);
     $r->post('newsletter/send', 'AdminNewsletterController@send', ['perm:subscribers.manage', 'csrf']);

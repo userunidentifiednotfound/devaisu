@@ -72,12 +72,55 @@ final class AdminComplaintController extends Controller
         $staff = Database::fetchAll(
             "SELECT id, name FROM users WHERE user_type IN ('admin','department') AND status = 'active' AND deleted_at IS NULL ORDER BY name"
         );
+        $stateOfficers = [];
+        $districts = [];
+        if (!empty($complaint['state_id'])) {
+            $stateOfficers = Database::fetchAll(
+                "SELECT DISTINCT u.id, u.name, u.email FROM users u
+                 INNER JOIN user_roles ur ON ur.user_id = u.id
+                 INNER JOIN roles r ON r.id = ur.role_id
+                 WHERE u.status = 'active' AND u.deleted_at IS NULL
+                   AND r.level = 'state' AND ur.state_id = ? AND ur.is_active = 1
+                 ORDER BY u.name",
+                [(int) $complaint['state_id']]
+            );
+            $districts = Database::fetchAll(
+                'SELECT id, name FROM districts WHERE state_id = ? ORDER BY name',
+                [(int) $complaint['state_id']]
+            );
+        }
+        $districtOfficers = [];
+        if (!empty($complaint['state_id'])) {
+            $districtOfficers = Database::fetchAll(
+                "SELECT DISTINCT u.id, u.name, u.email, ur.district_id FROM users u
+                 INNER JOIN user_roles ur ON ur.user_id = u.id
+                 INNER JOIN roles r ON r.id = ur.role_id
+                 INNER JOIN districts d ON d.id = ur.district_id
+                 WHERE u.status = 'active' AND u.deleted_at IS NULL
+                   AND r.level = 'district' AND d.state_id = ? AND ur.is_active = 1
+                 ORDER BY u.name",
+                [(int) $complaint['state_id']]
+            );
+        }
+        $stateAssignee = !empty($complaint['state_assignee_id'])
+            ? Database::fetch('SELECT id, name, email FROM users WHERE id = ?', [(int) $complaint['state_assignee_id']])
+            : null;
+        $assignedName = !empty($complaint['assigned_to'])
+            ? Database::value('SELECT name FROM users WHERE id = ?', [(int) $complaint['assigned_to']])
+            : null;
         return $this->admin('complaints/show', [
-            'title'     => 'Complaint ' . $complaint['reference_no'],
-            'complaint' => $complaint,
-            'actions'   => $actions,
-            'staff'     => $staff,
-            'statuses'  => self::STATUSES,
+            'title'           => 'Complaint ' . $complaint['reference_no'],
+            'complaint'       => $complaint,
+            'actions'         => $actions,
+            'staff'           => $staff,
+            'statuses'        => self::STATUSES,
+            'stateOfficers'   => $stateOfficers,
+            'districtOfficers' => $districtOfficers,
+            'districts'       => $districts,
+            'stateAssignee'   => $stateAssignee,
+            'assignedName'    => $assignedName,
+            'isSuper'         => Auth::isSuper(),
+            'canAssignDistrict' => Auth::isSuper() || (int) ($complaint['state_assignee_id'] ?? 0) === (int) Auth::id(),
         ]);
     }
 
@@ -150,5 +193,145 @@ final class AdminComplaintController extends Controller
         Audit::log(Auth::id(), 'complaint_updated', 'complaint', (int) $complaint['id'], $status . ' — ' . $note);
         flash('success', 'Complaint updated.');
         return redirect('admin/complaints/' . $id);
+    }
+
+    /** National administrator allocates a complaint to a state-level officer. */
+    public function allocateState(string $id): string
+    {
+        $complaint = Database::fetch('SELECT * FROM complaints WHERE id = ?', [(int) $id]);
+        if (!$complaint) {
+            flash('error', 'Complaint not found.');
+            return redirect('admin/complaints');
+        }
+        if (!Auth::isSuper()) {
+            flash('error', 'Only the national administrator can allocate a complaint to a state.');
+            return redirect('admin/complaints/' . $id);
+        }
+        if (empty($complaint['state_id'])) {
+            flash('error', 'This complaint has no state selected. Edit the complaint to add a state first.');
+            return redirect('admin/complaints/' . $id);
+        }
+        $assigneeId = $this->int('state_assignee_id');
+        $assignee = $assigneeId > 0 ? Database::fetch(
+            "SELECT DISTINCT u.id, u.name, u.email FROM users u
+             INNER JOIN user_roles ur ON ur.user_id = u.id
+             INNER JOIN roles r ON r.id = ur.role_id
+             WHERE u.id = ? AND u.status = 'active' AND u.deleted_at IS NULL
+               AND r.level = 'state' AND ur.state_id = ? AND ur.is_active = 1 LIMIT 1",
+            [$assigneeId, (int) $complaint['state_id']]
+        ) : null;
+        if (!$assignee) {
+            flash('error', 'Select a state-level officer for this complaint’s state.');
+            return redirect('admin/complaints/' . $id);
+        }
+
+        Database::update('complaints', [
+            'state_assignee_id' => (int) $assignee['id'],
+            'allocated_at'      => now(),
+            'updated_at'        => now(),
+        ], 'id = ?', [(int) $complaint['id']]);
+        Database::insert('complaint_actions', [
+            'complaint_id' => (int) $complaint['id'],
+            'action_by'    => Auth::id(),
+            'action_type'  => 'allocated_to_state',
+            'note'         => 'Allocated to ' . $assignee['name'] . ' (state office)',
+            'old_status'   => $complaint['status'],
+            'new_status'   => $complaint['status'],
+            'is_internal'  => 0,
+            'created_at'   => now(),
+        ]);
+        Mailer::sendTemplate('complaint_allocated', (string) $assignee['email'], [
+            'Name'      => $assignee['name'],
+            'Reference' => $complaint['reference_no'],
+            'Subject'   => $complaint['subject'],
+            'Link'      => url('admin/complaints/' . $complaint['id']),
+        ], 'Complaint allocated — ' . $complaint['reference_no'], '<p>Dear {{Name}},</p><p>Complaint <strong>{{Reference}}</strong> has been allocated to your state office. Please review it and assign it to a district team.</p><p><a href="{{Link}}">Open complaint</a></p>');
+        $this->mailComplainant($complaint, 'Allocated to the state office', 'Your complaint has been allocated to the state office for review. The district team will be assigned next.');
+        Audit::log(Auth::id(), 'complaint_allocated_state', 'complaint', (int) $complaint['id'], (string) $assignee['name']);
+        flash('success', 'Complaint allocated to ' . $assignee['name'] . '.');
+        return redirect('admin/complaints/' . $id);
+    }
+
+    /** State-level officer assigns the complaint to a district member. */
+    public function assignDistrict(string $id): string
+    {
+        $complaint = Database::fetch('SELECT * FROM complaints WHERE id = ?', [(int) $id]);
+        if (!$complaint) {
+            flash('error', 'Complaint not found.');
+            return redirect('admin/complaints');
+        }
+        $can = Auth::isSuper() || ((int) ($complaint['state_assignee_id'] ?? 0) === (int) Auth::id());
+        if (!$can) {
+            flash('error', 'Only the national administrator or the allocated state officer can assign this complaint to a district.');
+            return redirect('admin/complaints/' . $id);
+        }
+        if (empty($complaint['state_id'])) {
+            flash('error', 'This complaint has no state selected.');
+            return redirect('admin/complaints/' . $id);
+        }
+        $districtId = $this->int('district_id');
+        $assigneeId = $this->int('assigned_to');
+        $district = $districtId > 0 ? Database::fetch(
+            'SELECT id, name FROM districts WHERE id = ? AND state_id = ?',
+            [$districtId, (int) $complaint['state_id']]
+        ) : null;
+        if (!$district) {
+            flash('error', 'Select a district within this complaint’s state.');
+            return redirect('admin/complaints/' . $id);
+        }
+        $assignee = $assigneeId > 0 ? Database::fetch(
+            "SELECT DISTINCT u.id, u.name, u.email FROM users u
+             INNER JOIN user_roles ur ON ur.user_id = u.id
+             INNER JOIN roles r ON r.id = ur.role_id
+             WHERE u.id = ? AND u.status = 'active' AND u.deleted_at IS NULL
+               AND r.level = 'district' AND ur.district_id = ? AND ur.is_active = 1 LIMIT 1",
+            [$assigneeId, $districtId]
+        ) : null;
+        if (!$assignee) {
+            flash('error', 'Select a district-level officer for ' . $district['name'] . '.');
+            return redirect('admin/complaints/' . $id);
+        }
+
+        Database::update('complaints', [
+            'district_id'          => $districtId,
+            'assigned_to'          => (int) $assignee['id'],
+            'district_assigned_at' => now(),
+            'updated_at'           => now(),
+        ], 'id = ?', [(int) $complaint['id']]);
+        Database::insert('complaint_actions', [
+            'complaint_id' => (int) $complaint['id'],
+            'action_by'    => Auth::id(),
+            'action_type'  => 'assigned_to_district',
+            'note'         => 'Assigned to ' . $assignee['name'] . ' (' . $district['name'] . ' district team)',
+            'old_status'   => $complaint['status'],
+            'new_status'   => $complaint['status'],
+            'is_internal'  => 0,
+            'created_at'   => now(),
+        ]);
+        Mailer::sendTemplate('complaint_assigned', (string) $assignee['email'], [
+            'Name'      => $assignee['name'],
+            'Reference' => $complaint['reference_no'],
+            'Subject'   => $complaint['subject'],
+            'District'  => $district['name'],
+            'Link'      => url('admin/complaints/' . $complaint['id']),
+        ], 'Complaint assigned — ' . $complaint['reference_no'], '<p>Dear {{Name}},</p><p>Complaint <strong>{{Reference}}</strong> has been assigned to the {{District}} district team. Please review and act on it.</p><p><a href="{{Link}}">Open complaint</a></p>');
+        $this->mailComplainant($complaint, 'Assigned to the district team', 'Your complaint has been assigned to the ' . $district['name'] . ' district team for action.');
+        Audit::log(Auth::id(), 'complaint_assigned_district', 'complaint', (int) $complaint['id'], (string) $assignee['name']);
+        flash('success', 'Complaint assigned to ' . $assignee['name'] . ' (' . $district['name'] . ').');
+        return redirect('admin/complaints/' . $id);
+    }
+
+    private function mailComplainant(array $complaint, string $status, string $note): void
+    {
+        if (!empty($complaint['is_anonymous']) || empty($complaint['complainant_email'])) {
+            return;
+        }
+        Mailer::sendTemplate('complaint_tracking', (string) $complaint['complainant_email'], [
+            'Name'      => $complaint['complainant_name'] ?: 'Student',
+            'Reference' => $complaint['reference_no'],
+            'Status'    => $status,
+            'Note'      => $note !== '' ? '<p>' . e($note) . '</p>' : '',
+            'Link'      => url('complaints/track'),
+        ], 'Complaint update — ' . $complaint['reference_no'], '<p>Dear {{Name}},</p><p>Your complaint <strong>{{Reference}}</strong> status: <strong>{{Status}}</strong>.</p>{{Note}}<p><a href="{{Link}}">Track your complaint</a></p>');
     }
 }
