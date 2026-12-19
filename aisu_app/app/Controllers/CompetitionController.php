@@ -173,7 +173,7 @@ final class CompetitionController extends Controller
         $file = $this->file('file');
         $filePath = null;
         if ($file !== null) {
-            $result = Upload::storePrivate($file, 'submissions', ['pdf', 'jpg', 'jpeg', 'png'], 10485760);
+            $result = Upload::storePrivate($file, 'submissions', ['pdf', 'jpg', 'jpeg', 'png'], 5242880);
             if ($result['ok']) {
                 $filePath = $result['path'];
             } else {

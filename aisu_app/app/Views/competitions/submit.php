@@ -34,11 +34,12 @@
         <div class="col-md-6">
           <label class="form-label" for="link">Link to your entry</label>
           <input class="form-control" id="link" name="link" value="<?= attr(old('link')) ?>" placeholder="https://…">
-          <div class="form-text">Optional if you upload a file.</div>
+          <div class="form-text">If your file is larger than 5 MB, upload it to Google Drive (or a similar service), set sharing to “Anyone with the link”, and paste the link here.</div>
         </div>
         <div class="col-md-6">
-          <label class="form-label" for="file">Upload entry (PDF/image, max 10 MB)</label>
+          <label class="form-label" for="file">Upload entry (PDF/image, max 5 MB)</label>
           <input class="form-control <?= isset($errors['file']) ? 'is-invalid' : '' ?>" type="file" id="file" name="file" accept=".pdf,.jpg,.jpeg,.png">
+          <div class="form-text">Attach a file up to 5 MB, or provide a link instead.</div>
           <?php if (isset($errors['file'])): ?><div class="invalid-feedback"><?= e($errors['file']) ?></div><?php endif; ?>
         </div>
       </div>
